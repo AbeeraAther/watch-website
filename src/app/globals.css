@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/* AURUM — "Malachite & Seal".
+   Bone paper and espresso ink, a jewel green taken from the dial, brass for
+   fine lines, and one drop of seal red, like the wax seal on a watch
+   certificate. */
+@theme {
+  --color-paper: #efe8dc; /* bone: page background; videos multiply into it */
+  --color-paper-glow: #faf5ec; /* lighter pool of light behind the watch */
+  --color-ink: #1f1813; /* espresso: main text */
+  --color-malachite: #0f4c3a; /* brand green: buttons, links */
+  --color-malachite-deep: #082a21; /* dark sections */
+  --color-brass: #a8843f; /* hairlines and small accents only */
+  --color-champagne: #e3cfa0; /* highlights on dark */
+  --color-seal: #b23a2b; /* seal red: tiny marks only, never large areas */
+  --color-taupe: #857b6c; /* secondary text */
+  --color-hairline: #dcd2c1; /* dividers */
+
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* a line of text rising into place */
+  @keyframes rise {
+    0% { transform: translateY(14px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  /* bead travelling along the horizontal scroll cue line */
+  @keyframes cue-x {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+
+  /* bead travelling down the scroll cue line */
+  @keyframes cue {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(200%); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-malachite);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-malachite);
+    outline-offset: 4px;
+  }
+}
+
+@layer components {
+  /* Small uppercase labels: "Reference 01", spec names */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-taupe);
+  }
+
+  /* The small red mark used before reference numbers, like a wax seal */
+  .seal {
+    display: inline-block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 999px;
+    background: var(--color-seal);
+    vertical-align: middle;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+    line-height: 0.95;
+  }
+
+  /* Italic words in headlines get a touch more weight so they hold their own */
+  .display .italic,
+  .display.italic {
+    font-weight: 400;
+  }
+
+  /* Hides a line of text below its own baseline so words can rise into view */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+
+  header {
+    transition:
+      background-color 500ms var(--ease-out-soft),
+      backdrop-filter 500ms var(--ease-out-soft),
+      box-shadow 500ms var(--ease-out-soft);
+  }
+
+  header.nav-solid {
+    background-color: color-mix(in srgb, var(--color-paper) 94%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 1px 0 var(--color-hairline);
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    padding: 0 1.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    border-radius: 999px;
+    overflow: hidden;
+    transition:
+      color 400ms var(--ease-out-soft),
+      background-color 400ms var(--ease-out-soft),
+      border-color 400ms var(--ease-out-soft);
+  }
+
+  .btn-solid {
+    background: var(--color-malachite);
+    color: var(--color-paper);
+  }
+
+  .btn-solid:hover {
+    background: var(--color-malachite-deep);
+  }
+
+  /* A thin band of champagne passes across the button on hover */
+  .btn-solid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in srgb, var(--color-champagne) 45%, transparent) 50%,
+      transparent 65%
+    );
+    transform: translateX(-120%);
+    transition: transform 900ms var(--ease-out-soft);
+  }
+
+  .btn-solid:hover::after {
+    transform: translateX(120%);
+  }
+
+  .btn-line {
+    border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    color: var(--color-ink);
+  }
+
+  .btn-line:hover {
+    border-color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-solid::after {
+    display: none;
+  }
+}

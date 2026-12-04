@@ -1,0 +1,14 @@
+{
+  "rotating": {
+    "count": 190,
+    "fps": 24
+  },
+  "exploded": {
+    "count": 158,
+    "fps": 20
+  },
+  "gold-white": {
+    "count": 158,
+    "fps": 20
+  }
+}
