@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 import { asset } from "@/lib/asset";
 
 /**
- * A muted looping clip that only plays while it is on screen, and stays on
- * its first frame for people who prefer reduced motion.
+ * A muted looping clip. It doesn't download anything until the visitor is
+ * about a screen away, only plays while it is on screen, and stays on its
+ * first frame for people who prefer reduced motion.
  */
 export function LoopVideo({
   src,
@@ -17,6 +18,24 @@ export function LoopVideo({
   className?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+
+  // Fetch the file only when the visitor gets close.
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        el.preload = "auto";
+        el.src = asset(src);
+        el.load();
+        observer.disconnect();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [src]);
 
   useEffect(() => {
     const el = video.current;
@@ -36,11 +55,10 @@ export function LoopVideo({
   return (
     <video
       ref={video}
-      src={asset(src)}
       muted
       loop
       playsInline
-      preload="metadata"
+      preload="none"
       aria-label={label}
       className={className}
     />

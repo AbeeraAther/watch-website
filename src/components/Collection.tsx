@@ -13,13 +13,16 @@ const CLIP = "gold-white";
 const COUNT = frameData[CLIP].count;
 const BOX = { x: 0.222, y: 0, w: 0.578, h: 0.995 }; // measured from gold-white.mp4
 
+// Seconds into the clip -> frame index, so the table survives a change of frame rate.
+const at = (seconds: number) => Math.min(COUNT - 1, Math.round(seconds * frameData[CLIP].fps));
+
 // `frame` is where each dial holds steady in the clip (0-based); `until` is
 // the frame where the next colour has taken over. Found by sampling the dial.
 const dials = [
-  { name: "Verde", frame: 12, until: 35, tint: "#0f4c3a", text: "The original. A forest green that deepens to near-black after dusk." },
-  { name: "Notte", frame: 56, until: 78, tint: "#1d2c4f", text: "Midnight blue. Almost black indoors, unmistakably blue in daylight." },
-  { name: "Champagne", frame: 101, until: 128, tint: "#c3a36a", text: "Pale gold upon gold. The most understated of the four." },
-  { name: "Onyx", frame: 150, until: Infinity, tint: "#1b1a18", text: "Black lacquer, laid in layers and polished by hand to a mirror." },
+  { name: "Verde", frame: at(0.6), until: at(1.75), tint: "#0f4c3a", text: "The original. A forest green that deepens to near-black after dusk." },
+  { name: "Notte", frame: at(2.8), until: at(3.9), tint: "#1d2c4f", text: "Midnight blue. Almost black indoors, unmistakably blue in daylight." },
+  { name: "Champagne", frame: at(5.05), until: at(6.4), tint: "#c3a36a", text: "Pale gold upon gold. The most understated of the four." },
+  { name: "Onyx", frame: at(7.5), until: Infinity, tint: "#1b1a18", text: "Black lacquer, laid in layers and polished by hand to a mirror." },
 ];
 
 const dialAt = (frame: number) => dials.findIndex((d) => frame < d.until);
@@ -47,6 +50,7 @@ export function Collection() {
           },
         }
       : { box: BOX, width: 0.34, height: 0.84, centerX: 0.52 },
+    2,
   );
 
   useGSAP(

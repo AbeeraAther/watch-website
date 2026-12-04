@@ -109,7 +109,7 @@ export function Craft() {
 
       <div className="cr-film relative mt-16 aspect-[16/9] w-full overflow-hidden md:mt-24 md:aspect-[21/9]">
         <LoopVideo
-          src="/video/movement.mp4"
+          src="/video/movement-web.mp4"
           label="Close-up of the movement: the gold rotor swings and the gears turn"
           className="absolute inset-0 h-full w-full object-cover"
         />

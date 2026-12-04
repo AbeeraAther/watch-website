@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState } from "react";
 import frameData from "@/data/frames.json";
 import { fitCanvas, paintFrame } from "@/lib/paintFrame";
-import { announceHeroReady, useFrameSequence } from "@/lib/useFrameSequence";
+import { useFrameSequence } from "@/lib/useFrameSequence";
 import { Nav } from "./Nav";
 import { Preloader } from "./Preloader";
 
@@ -25,8 +25,9 @@ const COUNT = frameData[CLIP].count;
 // Measured from rotating.mp4: the bracelet runs almost edge to edge.
 const WATCH = { x: 0.14, y: 0.06, w: 0.78, h: 0.78 };
 
-// How long the preloader waits for every frame before letting people in anyway.
-const MAX_WAIT_MS = 7000;
+// The preloader lifts once every 4th frame is in (the rest keep loading
+// behind it), or after this long, whichever comes first.
+const MAX_WAIT_MS = 6000;
 
 // On desktop the watch starts right of the text column (as a share of the
 // width), then glides to the centre once the intro text has gone.
@@ -62,13 +63,13 @@ export function Hero() {
   const playhead = useRef({ frame: 0 });
   const intro = useRef<HTMLDivElement>(null);
 
-  const { frames, loaded, progress } = useFrameSequence(CLIP, COUNT);
+  const { frames, loaded, coarseReady, progress } = useFrameSequence(CLIP, COUNT, 0);
   const [timedOut, setTimedOut] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [preloaderGone, setPreloaderGone] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const ready = loaded >= COUNT || timedOut;
+  const ready = coarseReady || timedOut;
 
   useEffect(() => {
     const id = window.setTimeout(() => setTimedOut(true), MAX_WAIT_MS);
@@ -81,11 +82,6 @@ export function Hero() {
       query.removeEventListener("change", sync);
     };
   }, []);
-
-  // Later sections start loading their frames once the hero has its own.
-  useEffect(() => {
-    if (ready) announceHeroReady();
-  }, [ready]);
 
   // Keep the page at the top while the preloader is up.
   useEffect(() => {

@@ -61,7 +61,7 @@ export function Worn() {
       <div className="sticky top-0 h-svh overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:min-h-svh">
         <div className="wo-frame absolute inset-x-5 top-[11vh] h-[34vh] overflow-hidden rounded-[28px] md:inset-x-auto md:top-[9vh] md:right-[4vw] md:bottom-[9vh] md:left-[44vw] md:h-auto">
           <LoopVideo
-            src="/video/reflecting.mp4"
+            src="/video/reflecting-web.mp4"
             label="The watch on a wrist with a navy suit cuff, catching the light"
             className="absolute inset-0 h-full w-full object-cover object-[38%_50%]"
           />

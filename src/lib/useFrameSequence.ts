@@ -3,70 +3,141 @@
 import { useEffect, useRef, useState } from "react";
 import { asset } from "./asset";
 
-const HERO_READY = "aurum:hero-ready";
+/*
+ * One shared download queue for every frame sequence on the page.
+ *
+ * - Only a few requests run at once, so on a slow connection the frames the
+ *   visitor needs next aren't competing with frames for sections far below.
+ * - Sequences load one after another in page order (`order`). A section the
+ *   visitor scrolls close to jumps the queue (`prioritise`).
+ * - Inside a sequence, every 4th frame comes first, then every 2nd, then the
+ *   rest. The animation works after the first pass and gets smoother as the
+ *   others arrive.
+ */
 
-/** Called by the hero once its own frames are in, so later sections can start loading. */
-export function announceHeroReady() {
-  (window as unknown as { __aurumHeroReady?: boolean }).__aurumHeroReady = true;
-  window.dispatchEvent(new Event(HERO_READY));
+const CONCURRENCY = 6;
+const COARSE_STEP = 4;
+
+type Job = {
+  name: string;
+  order: number;
+  queue: number[];
+  next: number;
+  images: HTMLImageElement[];
+  srcFor: (i: number) => string;
+  onFrame: (i: number) => void;
+};
+
+const jobs: Job[] = [];
+let active = 0;
+
+function pump() {
+  while (active < CONCURRENCY) {
+    const job = jobs
+      .filter((j) => j.next < j.queue.length)
+      .sort((a, b) => a.order - b.order)[0];
+    if (!job) return;
+    const i = job.queue[job.next++];
+    const img = job.images[i];
+    active += 1;
+    const finish = () => {
+      img.onload = img.onerror = null;
+      active -= 1;
+      job.onFrame(i);
+      pump();
+    };
+    img.onload = finish;
+    img.onerror = finish; // a missing frame shouldn't hang anything
+    img.src = job.srcFor(i);
+  }
 }
 
-function whenHeroReady(start: () => void) {
-  if ((window as unknown as { __aurumHeroReady?: boolean }).__aurumHeroReady) {
-    start();
-    return () => {};
+/** Frame indices in download order, and how many of them make up the first pass. */
+function downloadOrder(count: number) {
+  const order: number[] = [];
+  const seen = new Set<number>();
+  const add = (i: number) => {
+    if (i >= 0 && i < count && !seen.has(i)) {
+      seen.add(i);
+      order.push(i);
+    }
+  };
+  for (let i = 0; i < count; i += COARSE_STEP) add(i);
+  add(count - 1);
+  const coarse = order.length;
+  for (let i = 0; i < count; i += 2) add(i);
+  for (let i = 0; i < count; i++) add(i);
+  return { order, coarse };
+}
+
+/** Moves a sequence to the front of the queue, e.g. when its section is about to come on screen. */
+export function prioritise(name: string) {
+  let changed = false;
+  for (const job of jobs) {
+    if (job.name === name && job.order !== -1) {
+      job.order = -1;
+      changed = true;
+    }
   }
-  window.addEventListener(HERO_READY, start, { once: true });
-  return () => window.removeEventListener(HERO_READY, start);
+  if (changed) pump();
 }
 
 /**
  * Loads a numbered WebP sequence from /frames/<name>/<size>/0001.webp.
  * Phones get the small set. Frames are returned through a ref so drawing
- * code can read them without re-rendering; `loaded` counts finished frames.
- * With `afterHero`, loading waits until the hero's frames are in, so the
- * first screen isn't competing for bandwidth.
+ * code can read them without re-rendering. `loaded` counts finished frames;
+ * `coarseReady` turns true once the first pass (every 4th frame) is in,
+ * which is enough to show the animation.
  */
-export function useFrameSequence(name: string, count: number, afterHero = false) {
+export function useFrameSequence(name: string, count: number, order = 0) {
   const frames = useRef<HTMLImageElement[]>([]);
   const [loaded, setLoaded] = useState(0);
+  const [coarseLoaded, setCoarseLoaded] = useState(0);
+  const coarseTotal = downloadOrder(count).coarse;
 
   useEffect(() => {
-    let cancelled = false;
-    let images: HTMLImageElement[] = [];
+    const size = window.matchMedia("(max-width: 767px)").matches ? "sm" : "lg";
+    const { order: queue, coarse } = downloadOrder(count);
+    const firstPass = new Set(queue.slice(0, coarse));
+    let done = 0;
+    let coarseDone = 0;
 
-    const start = () => {
-      const size = window.matchMedia("(max-width: 767px)").matches ? "sm" : "lg";
-      let done = 0;
-      images = Array.from({ length: count }, (_, i) => {
+    const job: Job = {
+      name,
+      order,
+      queue,
+      next: 0,
+      images: Array.from({ length: count }, () => {
         const img = new Image();
         img.decoding = "async";
-        const finish = () => {
-          if (cancelled) return;
-          done += 1;
-          setLoaded(done);
-        };
-        img.onload = finish;
-        img.onerror = finish; // a missing frame shouldn't hang anything
-        img.src = asset(`/frames/${name}/${size}/${String(i + 1).padStart(4, "0")}.webp`);
         return img;
-      });
-      frames.current = images;
+      }),
+      srcFor: (i) => asset(`/frames/${name}/${size}/${String(i + 1).padStart(4, "0")}.webp`),
+      onFrame: (i) => {
+        if (!jobs.includes(job)) return;
+        done += 1;
+        setLoaded(done);
+        if (firstPass.has(i)) {
+          coarseDone += 1;
+          setCoarseLoaded(coarseDone);
+        }
+      },
     };
-
-    const stopWaiting = afterHero ? whenHeroReady(start) : (start(), () => {});
+    frames.current = job.images;
+    jobs.push(job);
+    pump();
 
     return () => {
-      cancelled = true;
-      stopWaiting();
-      images.forEach((img) => {
-        img.onload = null;
-        img.onerror = null;
-      });
+      jobs.splice(jobs.indexOf(job), 1);
     };
-  }, [name, count, afterHero]);
+  }, [name, count, order]);
 
-  return { frames, loaded, progress: count ? loaded / count : 1 };
+  return {
+    frames,
+    loaded,
+    coarseReady: coarseLoaded >= coarseTotal,
+    progress: coarseTotal ? Math.min(1, coarseLoaded / coarseTotal) : 1,
+  };
 }
 
 /** The nearest frame at or before `index` that has finished loading. */

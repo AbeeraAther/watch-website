@@ -60,6 +60,7 @@ export function Inside() {
           },
         }
       : { box: BOX, width: 0.5, height: 0.76, centerX: 0.64 },
+    1,
   );
 
   useGSAP(

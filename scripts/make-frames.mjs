@@ -40,7 +40,7 @@ if (!existsSync(input)) {
 }
 
 // lg for desktop, sm for phones: same frames, smaller files.
-const sizes = { lg: { width: 1280, quality: 72 }, sm: { width: 720, quality: 70 } };
+const sizes = { lg: { width: 1280, quality: 60 }, sm: { width: 720, quality: 60 } };
 let count = 0;
 
 for (const [size, { width, quality }] of Object.entries(sizes)) {
