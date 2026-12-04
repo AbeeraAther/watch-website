@@ -79,7 +79,7 @@ export function Details() {
     <div ref={root}>
       {/* Specifications */}
       <section id="specs" className="bg-paper py-28 md:py-40" aria-labelledby="specs-title">
-        <div className="mx-auto grid max-w-[1600px] gap-14 px-5 md:grid-cols-[1fr_1.4fr] md:px-10">
+        <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-14 px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:px-10">
           <div className="md:sticky md:top-32 md:self-start">
             <p className="de-reveal eyebrow mb-5 flex items-center gap-3">
               <span className="seal" aria-hidden />
@@ -96,7 +96,7 @@ export function Details() {
 
           <dl>
             {specs.map(([term, value]) => (
-              <div key={term} className="de-row relative grid grid-cols-[9rem_1fr] gap-4 py-5 md:grid-cols-[14rem_1fr] md:py-6">
+              <div key={term} className="de-row relative grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-4 py-5 sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] md:py-6">
                 <span aria-hidden className="de-rule absolute inset-x-0 top-0 h-px origin-left bg-hairline" />
                 <dt className="de-cell eyebrow pt-1">{term}</dt>
                 <dd className="de-cell display text-[clamp(1.25rem,2vw,1.75rem)] leading-snug tracking-normal">
